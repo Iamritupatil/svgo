@@ -146,9 +146,24 @@ export const fn = (_root, { usage, ...params }) => {
         for (const node of elementsWithStyleAttributes) {
           // style attribute
           const elemStyle = node.attributes.style;
-          node.attributes.style = csso.minifyBlock(elemStyle, {
-            ...params,
-          }).css;
+          try {
+            node.attributes.style = csso.minifyBlock(elemStyle, {
+              ...params,
+              beforeCompress: (ast) => {
+                const declarationList =
+                  /** @type {import('css-tree').CssNode} */ (ast);
+                if (declarationList.type === 'DeclarationList') {
+                  declarationList.children.forEach((child, item, list) => {
+                    if (child.type !== 'Declaration') {
+                      list.remove(item);
+                    }
+                  });
+                }
+              },
+            }).css;
+          } catch {
+            node.attributes.style = elemStyle;
+          }
         }
       },
     },
